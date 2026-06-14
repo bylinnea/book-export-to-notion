@@ -1,0 +1,154 @@
+import pandas as pd
+import re
+
+from helpers import clean_isbn, parse_date
+
+
+_STATUS_MAP = {
+    "read": "Finished",
+    "currently-reading": "In progress",
+    "paused": "In progress",
+    "to-read": "TBR",
+    "did-not-finish": "Abandoned",
+}
+
+_FORMAT_MAP = {
+    "audio": "Audio",
+    "audiobook": "Audio",
+    "digital": "E-Book",
+    "ebook": "E-Book",
+    "hardcover": "Hardback",
+    "hardback": "Hardback",
+    "paperback": "Paperback",
+    "physical": "Paperback",
+}
+
+
+def _split_title(title):
+    if pd.isna(title):
+        return "", ""
+    parts = str(title).split(":", 1)
+    return parts[0].strip(), parts[1].strip() if len(parts) > 1 else ""
+
+
+def _parse_dates(value):
+    """Returns (starting_date, date_finished) from the first date range in Dates Read.
+    Single dates (legacy entries without a start) are treated as finish date only.
+    Format: YYYY/MM/DD or YYYY/MM/DD-YYYY/MM/DD; multiple reads comma-separated."""
+    if pd.isna(value) or str(value).strip() == "":
+        return "", ""
+
+    first_range = str(value).split(",")[0].strip()
+    parts = re.split(r'(?<=\d)-(?=\d)', first_range, maxsplit=1)
+
+    if len(parts) == 2:
+        start = parts[0].strip().replace("/", "-")
+        end = parts[1].strip().replace("/", "-")
+        return parse_date(start), parse_date(end)
+    else:
+        end = parts[0].strip().replace("/", "-")
+        return "", parse_date(end)
+
+
+def _parse_contributors(value):
+    """Returns (narrators_str, other_contributors_str).
+    Entries tagged (Narrator) → Audio Narrator (Manual).
+    Entries tagged (Editor) → skipped.
+    All others (no tag, Translator, Illustrator, etc.) → Contributors (Manual).
+    """
+    if pd.isna(value) or str(value).strip() == "":
+        return "", ""
+
+    narrators = []
+    others = []
+
+    for entry in str(value).split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        role_match = re.search(r'\(([^)]+)\)\s*$', entry)
+        if role_match:
+            role = role_match.group(1).strip().lower()
+            name = entry[:role_match.start()].strip()
+            if not name:
+                continue
+            if "narrator" in role:
+                narrators.append(name)
+            elif "editor" in role:
+                pass
+            else:
+                others.append(name)
+        else:
+            others.append(entry)
+
+    return ", ".join(narrators), ", ".join(others)
+
+
+def convert(input_path):
+    df = pd.read_csv(input_path)
+    out = pd.DataFrame()
+
+    titles = df["Title"].apply(_split_title)
+    out["Title"] = titles.apply(lambda x: x[0])
+    out["Sub-Title"] = titles.apply(lambda x: x[1])
+
+    out["Series Title Manual"] = ""
+    out["Series Position"] = ""
+
+    out["Author (Manual)"] = df["Authors"].fillna("")
+
+    contrib_results = df["Contributors"].apply(_parse_contributors)
+    out["Audio Narrator (Manual)"] = contrib_results.apply(lambda x: x[0])
+    out["Contributors (Manual)"] = contrib_results.apply(lambda x: x[1])
+
+    out["ISBN"] = df["ISBN/UID"].apply(clean_isbn)
+
+    def clean_rating(x):
+        if pd.isna(x):
+            return ""
+        try:
+            v = float(x)
+            if v == 0:
+                return ""
+            return str(int(v)) if v == int(v) else str(v)
+        except Exception:
+            return ""
+
+    out["Rating Number"] = df["Star Rating"].apply(clean_rating)
+
+    out["Publisher"] = ""
+
+    out["Method"] = df["Format"].apply(
+        lambda x: _FORMAT_MAP.get(str(x).strip().lower(), str(x).strip()) if not pd.isna(x) else ""
+    )
+
+    out["Pages"] = ""
+    out["Hours (Audio)"] = ""
+
+    out["Publishing Date"] = ""
+
+    date_results = df["Dates Read"].apply(_parse_dates)
+    out["Starting Date"] = date_results.apply(lambda x: x[0])
+    out["Date Finished"] = date_results.apply(lambda x: x[1])
+    out["Date Added to Library"] = df["Date Added"].apply(
+        lambda x: parse_date(str(x).replace("/", "-")) if not pd.isna(x) else ""
+    )
+
+    out["Status"] = df["Read Status"].apply(
+        lambda x: _STATUS_MAP.get(str(x).strip().lower(), str(x).strip()) if not pd.isna(x) else ""
+    )
+
+    out["Tags (Manual)"] = df["Tags"].fillna("")
+    out["Type"] = ""
+
+    out["Mood"] = df["Moods"].fillna("")
+    out["Pace"] = df["Pace"].fillna("")
+    out["Content Warnings"] = df["Content Warnings"].fillna("")
+
+    out["One Sentence Review"] = df["Review"].fillna("")
+
+    out["Own"] = df["Owned?"].apply(
+        lambda x: "Yes" if not pd.isna(x) and str(x).strip().lower() == "yes" else "No"
+    )
+
+    return out
