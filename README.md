@@ -1,35 +1,34 @@
 # book-export-to-notion
 
-Convert your Goodreads (and soon StoryGraph and Fable) reading history into a CSV that merges directly into your Notion book library template.
+Convert your Goodreads or StoryGraph reading history into a CSV that merges directly into your Notion book library template.
 
 ## Notion Template
 
-This script is designed to work with the **[Library Template](#)** soon available on the Notion template gallery. *(Link coming soon)*
-
-## What it does
-
-- Maps as many fields as possible from your export to the Notion template
-- Splits titles into **Title** and **Sub-Title** on `:`
-- Detects **series notation** like `(Series Name #2)` and extracts series name and position
-- Handles **audiobooks** separately — narrators go to Audio Narrator, page count goes to Hours
-- Maps your personal shelves to **Tags**
-- Detects `fiction` / `non-fiction` shelves and maps them to the **Type** field
-- Relation fields (Author, Contributors, Tags etc.) are imported as manual text fields so your data is there even if the relations need to be linked manually afterwards
+This tool is designed to work with the **[Library Template](#)** soon available on the Notion template gallery. *(Link coming soon)*
 
 ## Supported sources
 
 | Source | Status |
 |---|---|
 | Goodreads | ✅ Supported |
-| StoryGraph | 🚧 Coming soon |
+| StoryGraph | ✅ Supported |
 | Fable | 🚧 Coming soon |
+
+## What it does
+
+- Maps as many fields as possible from your export to the Notion template
+- Splits titles into **Title** and **Sub-Title** on `:`
+- Detects **series notation** like `(Series Name #2)` and extracts series name and position (Goodreads only)
+- Handles audiobooks separately — narrators go to **Audio Narrator**, page count goes to **Hours (Audio)**
+- Parses StoryGraph contributor roles — narrators split out, editors skipped, others go to **Contributors**
+- Maps reading date ranges to **Starting Date** and **Date Finished** (StoryGraph only)
+- Maps shelves/tags to **Tags**, detects `fiction`/`non-fiction` for the **Type** field (Goodreads only)
+- Relation fields (Author, Contributors, Tags etc.) are output with a `(Manual)` suffix so your data is preserved even before relations are linked
 
 ## Requirements
 
 - Python 3.8+
 - pandas
-
-Install dependencies:
 
 ```
 pip install pandas
@@ -37,18 +36,21 @@ pip install pandas
 
 ## Usage
 
-1. Export your library from Goodreads: **My Books → Import/Export → Export Library**
-2. Place the exported CSV in the same folder as `converter.py` and make sure it has the default name `goodreads_library_export.csv`
-3. Run the script:
+1. Export your library:
+   - **Goodreads:** My Books → Import/Export → Export Library
+   - **StoryGraph:** Profile → Import/Export → Export your data
+2. Run the app:
 
 ```
-py converter.py
+python main.py
 ```
 
-4. A file called `library_merge_file.csv` will be created in the same folder
-5. In Notion, open your Bookshelf database, click **···** → **Merge with CSV** and select the file
+3. Select your source (Goodreads or StoryGraph), pick your export CSV, and click **Convert**
+4. `library_merge_file.csv` is saved in the same folder as your export file
+5. In Notion, open your Bookshelf database → **···** → **Merge with CSV** and select the file
 
 ## Notes
 
-- Fields that are relations in the Notion template (like Author and Tags) are imported with a `(Manual)` suffix so the data is preserved. You can link them to the proper relations manually afterwards.
-- The script will not overwrite existing data in Notion as merging matches on Title.
+- Relation fields (Author, Tags, etc.) are imported with a `(Manual)` suffix. You can link them to the proper relations manually afterwards.
+- Merging in Notion matches on Title, so existing entries won't be duplicated.
+- StoryGraph exports don't include page counts, publication dates, or series info — those fields will be empty.
