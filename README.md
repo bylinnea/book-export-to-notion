@@ -23,7 +23,7 @@ This tool is designed to work with the **[Library Template](#)** soon available 
 - Parses StoryGraph contributor roles. Narrators split out, editors skipped, others go to **Contributors**
 - Maps reading date ranges to **Starting Date** and **Date Finished** (StoryGraph only)
 - Maps shelves/tags to **Tags**, detects `fiction`/`non-fiction` for the **Type** field (Goodreads only)
-- Relation fields (Author, Contributors, Tags etc.) are output with a `(Manual)` suffix so your data is preserved even before relations are linked
+- Fills the Author, Contributors, Audio Narrator and Series Title relations by name, so Notion links existing pages and creates new ones on merge. The same values are also kept in `(Manual)` text columns
 - Maps statuses to the template's options: TBR, In progress, Paused, Finished and DNF
 - Cleans StoryGraph moods, pace and content warnings so they match the template's options
 - Writes dates as `YYYY-MM-DD` so Notion never mixes up day and month
@@ -55,6 +55,7 @@ python main.py
 
 ## Notes
 
-- Relation fields (Author, Tags, etc.) are imported with a `(Manual)` suffix. You can link them to the proper relations manually afterwards.
+- Tags are imported as text in `Tags (Manual)` so you can sort them into Genre, Sub-Genre and Topic yourself.
+- Year and Month link by name too. Years and months that do not exist yet are created during the merge.
 - Merging in Notion matches on Title, so existing entries won't be duplicated.
 - StoryGraph exports don't include page counts, publication dates, or series info, those fields will be empty.

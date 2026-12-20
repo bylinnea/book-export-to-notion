@@ -166,4 +166,8 @@ def convert(input_path):
         lambda x: "Yes" if not pd.isna(x) and str(x).strip().lower() == "yes" else "No"
     )
 
+    out.insert(2, "Author", out["Author (Manual)"])
+    out.insert(3, "Audio Narrator", out["Audio Narrator (Manual)"])
+    out.insert(4, "Contributors", out["Contributors (Manual)"])
+
     return out
