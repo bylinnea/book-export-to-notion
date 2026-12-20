@@ -50,3 +50,18 @@ def month_page(iso_date):
         return ""
     y, m = iso_date[:4], int(iso_date[5:7])
     return f"{y} · {m:02d} {_MONTH_NAMES[m - 1]}"
+
+
+def clean_names(value):
+    if pd.isna(value) or str(value).strip() == "":
+        return ""
+    names = [re.sub(r"\s+", " ", n).strip() for n in str(value).split(",")]
+    return ", ".join(dict.fromkeys(n for n in names if n))
+
+
+def link_people(out):
+    authors = {n.strip() for v in out["Author"] for n in str(v).split(",") if n.strip()}
+    keep = lambda v: ", ".join(n.strip() for n in str(v).split(",") if n.strip() and n.strip() not in authors)
+    out["Contributors"] = out["Contributors (Manual)"].apply(keep)
+    out["Audio Narrator"] = out["Audio Narrator (Manual)"].apply(keep)
+    return out

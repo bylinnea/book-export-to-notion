@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 
-from helpers import clean_isbn, parse_date, year_of, month_page
+from helpers import clean_names, link_people, clean_isbn, parse_date, year_of, month_page
 
 
 def _shelf_to_status(shelf):
@@ -81,9 +81,7 @@ def convert(input_path):
     out["Series Title (Manual)"] = series.apply(lambda x: x[0])
     out["Series Position"] = series.apply(lambda x: x[1])
 
-    out["Author (Manual)"] = df["Author"].apply(
-        lambda x: re.sub(r" {2,}", " ", str(x).strip()) if not pd.isna(x) else ""
-    )
+    out["Author (Manual)"] = df["Author"].apply(clean_names)
 
     def get_contributors(row):
         if pd.isna(row["Additional Authors"]):
@@ -97,8 +95,8 @@ def convert(input_path):
             return str(row["Additional Authors"]).strip()
         return ""
 
-    out["Contributors (Manual)"] = df.apply(get_contributors, axis=1)
-    out["Audio Narrator (Manual)"] = df.apply(get_narrator, axis=1)
+    out["Contributors (Manual)"] = df.apply(get_contributors, axis=1).apply(clean_names)
+    out["Audio Narrator (Manual)"] = df.apply(get_narrator, axis=1).apply(clean_names)
 
     def get_isbn(row):
         isbn13 = clean_isbn(row["ISBN13"])
@@ -160,4 +158,4 @@ def convert(input_path):
     out.insert(4, "Audio Narrator", out["Audio Narrator (Manual)"])
     out.insert(5, "Series Title", out["Series Title (Manual)"])
 
-    return out
+    return link_people(out)

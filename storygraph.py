@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 
-from helpers import clean_isbn, parse_date, smart_title, title_list, year_of, month_page
+from helpers import clean_names, link_people, clean_isbn, parse_date, smart_title, title_list, year_of, month_page
 
 
 _STATUS_MAP = {
@@ -108,11 +108,11 @@ def convert(input_path):
     out["Series Title (Manual)"] = ""
     out["Series Position"] = ""
 
-    out["Author (Manual)"] = df["Authors"].fillna("")
+    out["Author (Manual)"] = df["Authors"].apply(clean_names)
 
     contrib_results = df["Contributors"].apply(_parse_contributors)
-    out["Audio Narrator (Manual)"] = contrib_results.apply(lambda x: x[0])
-    out["Contributors (Manual)"] = contrib_results.apply(lambda x: x[1])
+    out["Audio Narrator (Manual)"] = contrib_results.apply(lambda x: clean_names(x[0]))
+    out["Contributors (Manual)"] = contrib_results.apply(lambda x: clean_names(x[1]))
 
     out["ISBN"] = df["ISBN/UID"].apply(clean_isbn)
 
@@ -170,4 +170,4 @@ def convert(input_path):
     out.insert(3, "Audio Narrator", out["Audio Narrator (Manual)"])
     out.insert(4, "Contributors", out["Contributors (Manual)"])
 
-    return out
+    return link_people(out)

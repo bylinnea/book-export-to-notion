@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Library Converter · Cherry Club Digitals</title>
+  <meta name="description" content="Convert your Goodreads or StoryGraph export into a file that merges straight into the Notion Library template. Runs in your browser, nothing is uploaded." />
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Montserrat:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F1E9FF;
+      --bg-card: #FCFAFF;
+      --bg-block: #E7DDF0;
+      --accent: #4A234A;
+      --accent-dark: #4A234A;
+      --cherry: #D92F49;
+      --text: #4A234A;
+      --text-muted: #786579;
+      --text-light: #786579;
+      --border: #E7DDF0;
+      --font-display: 'DM Serif Display', Georgia, serif;
+      --font-body: 'Montserrat', system-ui, sans-serif;
+      --font-label: 'Montserrat', system-ui, sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      --radius-sm: 4px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --transition: 0.2s ease;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-weight: 400; font-size: 0.95rem; line-height: 1.7; }
+    a { color: var(--accent-dark); }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 1rem 3rem; border-bottom: 1px solid var(--border); background: var(--bg); }
+    .nav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+    .nav-mark { width: 56px; height: 56px; }
+    .nav-words { display: flex; flex-direction: column; line-height: 1; }
+    .nav-name { font-family: var(--font-display); font-size: 1.6rem; color: var(--cherry); }
+    .nav-sub { font-family: var(--font-label); font-weight: 700; font-size: 0.6rem; letter-spacing: 0.42em; color: var(--accent); margin-top: 0.2rem; }
+    .nav-back { font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); text-decoration: none; }
+    .nav-back:hover { color: var(--accent); }
+    main { max-width: 760px; margin: 0 auto; padding: 3.5rem 1.5rem 5rem; }
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    main { flex: 1; width: 100%; }
+    .eyebrow { font-family: var(--font-label); font-weight: 700; font-size: 0.75rem; color: var(--accent); letter-spacing: 0.25em; text-transform: uppercase; }
+    h1 { font-family: var(--font-display); font-weight: 400; color: var(--cherry); font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1.1; margin: 0.4rem 0 1rem; }
+    h2 { font-family: var(--font-display); font-weight: 400; color: var(--accent); font-size: 1.5rem; margin: 2.5rem 0 0.8rem; }
+    .lead { font-size: 1.05rem; color: var(--text-muted); }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem; margin-top: 2rem; }
+    .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center; border: 2px dashed rgba(120, 101, 121, 0.35); border-radius: var(--radius-md); background: var(--bg); padding: 2.5rem 1.5rem; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+    .drop:hover, .drop.over { border-color: var(--cherry); background: var(--bg-card); }
+    .drop strong { font-family: var(--font-label); font-weight: 700; }
+    .drop small { color: var(--text-muted); }
+    .drop input { display: none; }
+    .file-name { font-family: var(--font-code); font-size: 0.85rem; color: var(--accent-dark); word-break: break-all; }
+    .sources { display: flex; gap: 1.5rem; margin: 1.5rem 0 0.5rem; flex-wrap: wrap; }
+    .sources label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+    .sources input { accent-color: var(--accent); }
+    .hint { font-size: 0.85rem; color: var(--text-muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; margin-top: 1.5rem; padding: 0.9rem 1.5rem; font-family: var(--font-label); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; background: var(--accent); border: none; border-radius: 999px; cursor: pointer; transition: background var(--transition); }
+    .btn:hover:not(:disabled) { background: var(--cherry); }
+    .btn:disabled { background: var(--bg-block); color: var(--text-muted); cursor: not-allowed; }
+    .result { display: none; margin-top: 1.5rem; padding: 1.2rem 1.4rem; border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border); }
+    .result.show { display: block; }
+    .result.error { border-color: var(--cherry); color: var(--cherry); }
+    .result h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; color: var(--accent); margin-bottom: 0.3rem; }
+    .stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+    .stat { font-family: var(--font-label); font-weight: 500; font-size: 0.75rem; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--bg-block); }
+    .privacy { margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+    ol { padding-left: 1.3rem; }
+    ol li { margin-bottom: 0.6rem; }
+    ol strong { font-family: var(--font-label); font-weight: 700; }
+    code { font-family: var(--font-code); font-size: 0.85em; background: var(--bg-block); padding: 0.1rem 0.35rem; border-radius: var(--radius-sm); }
+    .note { margin-top: 1rem; padding: 1rem 1.2rem; background: var(--bg-block); border-radius: var(--radius-md); font-size: 0.9rem; color: var(--text-muted); }
+    footer { text-align: center; font-size: 0.8rem; color: var(--text-muted); padding: 2rem 1rem; border-top: 1px solid var(--border); background: var(--bg-card); }
+    footer .line { display: block; font-family: var(--font-display); font-style: italic; font-size: 1.2rem; color: var(--cherry); margin-bottom: 0.2rem; }
+    @media (max-width: 600px) { .nav { padding: 1rem 1.2rem; } .card { padding: 1.4rem; } }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand"><img class="nav-mark" src="assets/logo-icon.png" alt="Cherry Club Digitals logo" /><span class="nav-words"><span class="nav-name">Cherry Club</span><span class="nav-sub">DIGITALS</span></span></span>
+  </nav>
+
+  <main>
+    <p class="eyebrow">Free tool</p>
+    <h1>Book Library Converter</h1>
+    <p class="lead">Turn your Goodreads or StoryGraph export into a file that merges straight into the Bookshelf in the Notion Library template.</p>
+
+    <section class="card">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".csv,text/csv" />
+        <strong>Choose your export file</strong>
+        <small>or drop the .csv file here</small>
+        <span class="file-name" id="fileName"></span>
+      </label>
+
+      <div class="sources" role="radiogroup" aria-label="Export source">
+        <label><input type="radio" name="source" value="goodreads" checked /> Goodreads</label>
+        <label><input type="radio" name="source" value="storygraph" /> StoryGraph</label>
+      </div>
+      <p class="hint" id="detected">The source is detected automatically when you pick a file.</p>
+
+      <button class="btn" id="convert" disabled>Convert and download</button>
+
+      <div class="result" id="result" aria-live="polite"></div>
+
+      <p class="privacy">Your file is converted in your own browser. Nothing is uploaded or stored anywhere.</p>
+    </section>
+
+    <h2>How to use it</h2>
+    <ol>
+      <li><strong>Export your books.</strong> Goodreads: My Books → Import/Export → Export Library. StoryGraph: Profile → Import/Export → Export your data.</li>
+      <li><strong>Convert the file</strong> above. You get <code>library_merge_file.csv</code> in your downloads.</li>
+      <li><strong>Merge it into Bookshelf.</strong> Open Bookshelf in Notion, click <strong>···</strong> in the top right, choose <strong>Merge with CSV</strong> and pick the file. Books are matched on Title, so books you already have are not duplicated.</li>
+      <li><strong>Tidy up.</strong> Authors, narrators, contributors and series link themselves, and new people and series are created for you. Open the Quick Edit view in Bookshelf to sort your tags from "Tags (Manual)" into Genre, Sub-Genre and Topic.</li>
+    </ol>
+    <p class="note">StoryGraph exports do not include page counts, publication dates or series, so those fields stay empty. Goodreads exports do not include start dates.</p>
+  </main>
+
+  <footer><span class="line">Make it yours.</span>Made by Cherry Club Digitals for the Notion Library template.</footer>
+
+  <script>
+    const Converter = (() => {
+      const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      const SMALL = new Set(["a", "an", "and", "as", "at", "but", "by", "for", "in", "of", "on", "or", "the", "to", "vs", "with"]);
+
+      const blank = v => v === undefined || v === null || String(v).trim() === "";
+      const str = v => blank(v) ? "" : String(v).trim();
+      const num = v => { const n = parseFloat(String(v).replace(/,/g, "")); return isNaN(n) ? null : n; };
+      const numText = n => Number.isInteger(n) ? String(n) : String(n);
+
+      function parseCsv(text) {
+        text = text.replace(/^\uFEFF/, "");
+        const rows = [];
+        let row = [], field = "", quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          if (quoted) {
+            if (c === '"') {
+              if (text[i + 1] === '"') { field += '"'; i++; }
+              else quoted = false;
+            } else field += c;
+          } else if (c === '"') quoted = true;
+          else if (c === ",") { row.push(field); field = ""; }
+          else if (c === "\n" || c === "\r") {
+            if (c === "\r" && text[i + 1] === "\n") i++;
+            row.push(field); rows.push(row); row = []; field = "";
+          } else field += c;
+        }
+        if (field !== "" || row.length) { row.push(field); rows.push(row); }
+        const header = rows.shift() || [];
+        return {
+          header,
+          records: rows.filter(r => r.some(v => v.trim() !== "")).map(r => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])))
+        };
+      }
+
+      function toCsv(columns, rows) {
+        const esc = v => { const s = v === undefined || v === null ? "" : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+        return "\uFEFF" + [columns.map(esc).join(","), ...rows.map(r => columns.map(c => esc(r[c])).join(","))].join("\n") + "\n";
+      }
+
+      function cleanNames(v) {
+        if (blank(v)) return "";
+        return [...new Set(String(v).split(",").map(n => n.replace(/\s+/g, " ").trim()).filter(Boolean))].join(", ");
+      }
+
+      function cleanIsbn(v) { return blank(v) ? "" : String(v).trim().replace(/^="?(.*?)"?$/, "$1"); }
+
+      function parseDate(v) {
+        if (blank(v)) return "";
+        const s = String(v).trim();
+        const m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+        const d = new Date(s);
+        if (isNaN(d)) return "";
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function smartTitle(text) {
+        return String(text).trim().split(/\s+/).map((w, i) => i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      }
+
+      function titleList(v) {
+        if (blank(v)) return "";
+        return [...new Set(String(v).split(",").filter(x => x.trim()).map(smartTitle))].join(", ");
+      }
+
+      const yearOf = iso => iso ? iso.slice(0, 4) : "";
+      const monthPage = iso => iso ? `${iso.slice(0, 4)} · ${iso.slice(5, 7)} ${MONTHS[parseInt(iso.slice(5, 7), 10) - 1]}` : "";
+
+      function splitTitle(title, stripSeries) {
+        if (blank(title)) return ["", ""];
+        let clean = String(title);
+        if (stripSeries) clean = clean.replace(/\s*\([^)]*#\d+[^)]*\)\s*$/, "").trim();
+        const i = clean.indexOf(":");
+        return i === -1 ? [clean.trim(), ""] : [clean.slice(0, i).trim(), clean.slice(i + 1).trim()];
+      }
+
+      function goodreadsSeries(title) {
+        const m = blank(title) ? null : String(title).match(/\(([^)]*#(\d+)[^)]*)\)\s*$/);
+        if (!m) return ["", ""];
+        const full = m[1];
+        return [full.slice(0, full.indexOf("#")).trim().replace(/,+$/, "").trim(), m[2]];
+      }
+
+      function goodreadsShelves(value) {
+        if (blank(value)) return ["", ""];
+        const found = [...String(value).matchAll(/([^,]+?)\s*\(#(\d+)\)/g)].map(m => [m[1].trim(), parseInt(m[2], 10)]);
+        found.sort((a, b) => a[1] - b[1]);
+        let type = "";
+        const kept = [];
+        for (const [name] of found) {
+          if (name.toLowerCase() === "fiction") type = "Fiction";
+          else if (name.toLowerCase() === "non-fiction") type = "Non-Fiction";
+          else kept.push(name);
+        }
+        return [kept.join(", "), type];
+      }
+
+      function goodreadsBinding(v) {
+        if (blank(v)) return "";
+        const b = String(v).trim().toLowerCase();
+        if (b === "unknown binding") return "";
+        if (["audiobook", "audible audio", "audio cd", "mp3 cd"].includes(b)) return "Audio";
+        if (["hardcover", "hardback", "leather bound", "library binding"].includes(b)) return "Hardcover";
+        if (b.includes("paperback")) return "Paperback";
+        if (["ebook", "kindle edition", "nook"].includes(b)) return "E-Book";
+        return String(v).trim();
+      }
+
+      const GOODREADS_STATUS = { "read": "Finished", "currently-reading": "In progress", "to-read": "TBR" };
+
+      function goodreads(r) {
+        const [title, subTitle] = splitTitle(r["Title"], true);
+        const [series, position] = goodreadsSeries(r["Title"]);
+        const audio = str(r["Binding"]).toLowerCase() === "audiobook";
+        const extra = cleanNames(r["Additional Authors"]);
+        const pages = num(r["Number of Pages"]);
+        const rating = num(r["My Rating"]);
+        let year = num(r["Original Publication Year"]);
+        if (year === null) year = num(r["Year Published"]);
+        const finished = parseDate(r["Date Read"]);
+        const [tags, type] = goodreadsShelves(r["Bookshelves with positions"]);
+        const owned = num(r["Owned Copies"]);
+        return {
+          "Title": title,
+          "Sub-Title": subTitle,
+          "Series Title (Manual)": series,
+          "Series Position": position,
+          "Author": cleanNames(r["Author"]),
+          "Contributors": audio ? "" : extra,
+          "Audio Narrator": audio ? extra : "",
+          "Series Title": series,
+          "Author (Manual)": cleanNames(r["Author"]),
+          "Contributors (Manual)": audio ? "" : extra,
+          "Audio Narrator (Manual)": audio ? extra : "",
+          "ISBN": cleanIsbn(r["ISBN13"]) || cleanIsbn(r["ISBN"]),
+          "Rating Number": rating ? String(Math.trunc(rating)) : "",
+          "Publisher": str(r["Publisher"]),
+          "Method": goodreadsBinding(r["Binding"]),
+          "Pages": audio || pages === null ? "" : String(Math.trunc(pages)),
+          "Hours (Audio)": audio && pages !== null ? numText(pages) : "",
+          "Publishing Date": year !== null && year > 0 ? `${String(Math.trunc(year)).padStart(4, "0")}-01-01` : "",
+          "Date Finished": finished,
+          "Starting Date": "",
+          "Date Added to Library": parseDate(r["Date Added"]),
+          "Year": yearOf(finished),
+          "Month": monthPage(finished),
+          "Status": GOODREADS_STATUS[str(r["Exclusive Shelf"]).toLowerCase()] || "TBR",
+          "Tags (Manual)": tags,
+          "Type": type,
+          "One Sentence Review": str(r["My Review"]),
+          "Own": owned !== null && owned > 0 ? "Yes" : "No"
+        };
+      }
+
+      const STORYGRAPH_STATUS = { "read": "Finished", "currently-reading": "In progress", "paused": "Paused", "to-read": "TBR", "did-not-finish": "DNF" };
+      const STORYGRAPH_FORMAT = { "audio": "Audio", "audiobook": "Audio", "digital": "E-Book", "ebook": "E-Book", "hardcover": "Hardcover", "hardback": "Hardcover", "paperback": "Paperback", "physical": "Paperback" };
+
+      function storygraphDates(v) {
+        if (blank(v)) return ["", ""];
+        const first = String(v).split(",")[0].trim();
+        const m = first.match(/^(.*?\d)\s*-\s*(\d.*)$/);
+        const fix = s => parseDate(s.trim().replace(/\//g, "-"));
+        return m ? [fix(m[1]), fix(m[2])] : ["", fix(first)];
+      }
+
+      function storygraphContributors(v) {
+        if (blank(v)) return ["", ""];
+        const narrators = [], others = [];
+        for (let entry of String(v).split(",")) {
+          entry = entry.trim();
+          if (!entry) continue;
+          const m = entry.match(/\(([^)]+)\)\s*$/);
+          if (m) {
+            const role = m[1].trim().toLowerCase();
+            const name = entry.slice(0, m.index).trim();
+            if (!name) continue;
+            if (role.includes("narrator")) narrators.push(name);
+            else if (!role.includes("editor")) others.push(name);
+          } else others.push(entry);
+        }
+        return [cleanNames(narrators.join(", ")), cleanNames(others.join(", "))];
+      }
+
+      function storygraphWarnings(v) {
+        if (blank(v)) return "";
+        const names = [];
+        for (let group of String(v).split(/[;\n]/)) {
+          group = group.trim().replace(/^\s*(graphic|moderate|minor)\s*:/i, "");
+          for (let item of group.split(",")) {
+            item = item.replace(/\s*\([^)]*\)\s*$/, "").trim();
+            if (item) names.push(smartTitle(item));
+          }
+        }
+        return [...new Set(names)].join(", ");
+      }
+
+      function storygraph(r) {
+        const [title, subTitle] = splitTitle(r["Title"], false);
+        const [narrators, contributors] = storygraphContributors(r["Contributors"]);
+        const rating = num(r["Star Rating"]);
+        const [started, finished] = storygraphDates(r["Dates Read"]);
+        const format = str(r["Format"]);
+        const status = str(r["Read Status"]);
+        return {
+          "Title": title,
+          "Sub-Title": subTitle,
+          "Series Title (Manual)": "",
+          "Series Position": "",
+          "Author": cleanNames(r["Authors"]),
+          "Audio Narrator": narrators,
+          "Contributors": contributors,
+          "Author (Manual)": cleanNames(r["Authors"]),
+          "Audio Narrator (Manual)": narrators,
+          "Contributors (Manual)": contributors,
+          "ISBN": cleanIsbn(r["ISBN/UID"]),
+          "Rating Number": rating ? numText(rating) : "",
+          "Publisher": "",
+          "Method": format ? (STORYGRAPH_FORMAT[format.toLowerCase()] || format) : "",
+          "Pages": "",
+          "Hours (Audio)": "",
+          "Publishing Date": "",
+          "Starting Date": started,
+          "Date Finished": finished,
+          "Date Added to Library": blank(r["Date Added"]) ? "" : parseDate(String(r["Date Added"]).replace(/\//g, "-")),
+          "Year": yearOf(finished),
+          "Month": monthPage(finished),
+          "Status": status ? (STORYGRAPH_STATUS[status.toLowerCase()] || status) : "TBR",
+          "Tags (Manual)": str(r["Tags"]),
+          "Type": "",
+          "Moods": titleList(r["Moods"]),
+          "Pace": titleList(r["Pace"]),
+          "Content Warnings": storygraphWarnings(r["Content Warnings"]),
+          "One Sentence Review": str(r["Review"]),
+          "Own": str(r["Owned?"]).toLowerCase() === "yes" ? "Yes" : "No"
+        };
+      }
+
+      const COLUMNS = {
+        goodreads: ["Title", "Sub-Title", "Author", "Contributors", "Audio Narrator", "Series Title", "Series Title (Manual)", "Series Position", "Author (Manual)", "Contributors (Manual)", "Audio Narrator (Manual)", "ISBN", "Rating Number", "Publisher", "Method", "Pages", "Hours (Audio)", "Publishing Date", "Date Finished", "Starting Date", "Date Added to Library", "Year", "Month", "Status", "Tags (Manual)", "Type", "One Sentence Review", "Own"],
+        storygraph: ["Title", "Sub-Title", "Author", "Audio Narrator", "Contributors", "Series Title (Manual)", "Series Position", "Author (Manual)", "Audio Narrator (Manual)", "Contributors (Manual)", "ISBN", "Rating Number", "Publisher", "Method", "Pages", "Hours (Audio)", "Publishing Date", "Starting Date", "Date Finished", "Date Added to Library", "Year", "Month", "Status", "Tags (Manual)", "Type", "Moods", "Pace", "Content Warnings", "One Sentence Review", "Own"]
+      };
+
+      const REQUIRED = { goodreads: ["Title", "Author", "Exclusive Shelf"], storygraph: ["Title", "Authors", "Read Status"] };
+
+      function detect(header) {
+        if (REQUIRED.goodreads.every(h => header.includes(h))) return "goodreads";
+        if (REQUIRED.storygraph.every(h => header.includes(h))) return "storygraph";
+        return null;
+      }
+
+      function convert(text, source) {
+        const { header, records } = parseCsv(text);
+        const missing = REQUIRED[source].filter(h => !header.includes(h));
+        if (missing.length) throw new Error(`This does not look like a ${source === "goodreads" ? "Goodreads" : "StoryGraph"} export. Missing columns: ${missing.join(", ")}.`);
+        const map = source === "goodreads" ? goodreads : storygraph;
+        const rows = records.map(map);
+        const authors = new Set(rows.flatMap(r => r["Author"].split(",").map(n => n.trim()).filter(Boolean)));
+        const notAuthor = v => v.split(",").map(n => n.trim()).filter(n => n && !authors.has(n)).join(", ");
+        rows.forEach(r => { r["Contributors"] = notAuthor(r["Contributors (Manual)"]); r["Audio Narrator"] = notAuthor(r["Audio Narrator (Manual)"]); });
+        return { rows, csv: toCsv(COLUMNS[source], rows) };
+      }
+
+      return { parseCsv, detect, convert };
+    })();
+
+    if (typeof document !== "undefined") {
+      const fileInput = document.getElementById("file");
+      const drop = document.getElementById("drop");
+      const fileName = document.getElementById("fileName");
+      const detected = document.getElementById("detected");
+      const button = document.getElementById("convert");
+      const result = document.getElementById("result");
+      let text = null;
+
+      const source = () => document.querySelector('input[name="source"]:checked').value;
+      const label = s => s === "goodreads" ? "Goodreads" : "StoryGraph";
+
+      function show(html, isError) {
+        result.innerHTML = html;
+        result.className = "result show" + (isError ? " error" : "");
+      }
+
+      function load(file) {
+        if (!file) return;
+        fileName.textContent = file.name;
+        result.className = "result";
+        const reader = new FileReader();
+        reader.onload = () => {
+          text = reader.result;
+          const found = Converter.detect(Converter.parseCsv(text.slice(0, 5000)).header);
+          if (found) {
+            document.querySelector(`input[name="source"][value="${found}"]`).checked = true;
+            detected.textContent = `Detected a ${label(found)} export.`;
+          } else {
+            detected.textContent = "Could not tell which site this export is from. Pick the right one above.";
+          }
+          button.disabled = false;
+        };
+        reader.onerror = () => show("<h3>Could not read the file</h3>Try choosing it again.", true);
+        reader.readAsText(file, "utf-8");
+      }
+
+      fileInput.addEventListener("change", () => load(fileInput.files[0]));
+      ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+      ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+      drop.addEventListener("drop", ev => load(ev.dataTransfer.files[0]));
+
+      button.addEventListener("click", () => {
+        if (!text) return;
+        try {
+          const { rows, csv } = Converter.convert(text, source());
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = "library_merge_file.csv";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          const counts = {};
+          rows.forEach(r => { counts[r["Status"]] = (counts[r["Status"]] || 0) + 1; });
+          const stats = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="stat">${v} ${k}</span>`).join("");
+          show(`<h3>✓ ${rows.length} books converted</h3>library_merge_file.csv is in your downloads. Merge it into Bookshelf with <strong>··· → Merge with CSV</strong>.<div class="stats">${stats}</div>`);
+        } catch (err) {
+          show(`<h3>Something went wrong</h3>${err.message}`, true);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
