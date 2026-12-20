@@ -19,8 +19,8 @@ This tool is designed to work with the **[Library Template](#)** soon available 
 - Maps as many fields as possible from your export to the Notion template
 - Splits titles into **Title** and **Sub-Title** on `:`
 - Detects **series notation** like `(Series Name #2)` and extracts series name and position (Goodreads only)
-- Handles audiobooks separately — narrators go to **Audio Narrator**, page count goes to **Hours (Audio)**
-- Parses StoryGraph contributor roles — narrators split out, editors skipped, others go to **Contributors**
+- Handles audiobooks separately. Narrators go to **Audio Narrator**, page count goes to **Hours (Audio)**
+- Parses StoryGraph contributor roles. Narrators split out, editors skipped, others go to **Contributors**
 - Maps reading date ranges to **Starting Date** and **Date Finished** (StoryGraph only)
 - Maps shelves/tags to **Tags**, detects `fiction`/`non-fiction` for the **Type** field (Goodreads only)
 - Relation fields (Author, Contributors, Tags etc.) are output with a `(Manual)` suffix so your data is preserved even before relations are linked
@@ -57,4 +57,4 @@ python main.py
 
 - Relation fields (Author, Tags, etc.) are imported with a `(Manual)` suffix. You can link them to the proper relations manually afterwards.
 - Merging in Notion matches on Title, so existing entries won't be duplicated.
-- StoryGraph exports don't include page counts, publication dates, or series info — those fields will be empty.
+- StoryGraph exports don't include page counts, publication dates, or series info, those fields will be empty.
