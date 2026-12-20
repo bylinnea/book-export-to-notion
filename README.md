@@ -24,6 +24,10 @@ This tool is designed to work with the **[Library Template](#)** soon available 
 - Maps reading date ranges to **Starting Date** and **Date Finished** (StoryGraph only)
 - Maps shelves/tags to **Tags**, detects `fiction`/`non-fiction` for the **Type** field (Goodreads only)
 - Relation fields (Author, Contributors, Tags etc.) are output with a `(Manual)` suffix so your data is preserved even before relations are linked
+- Maps statuses to the template's options: TBR, In progress, Paused, Finished and DNF
+- Cleans StoryGraph moods, pace and content warnings so they match the template's options
+- Writes dates as `YYYY-MM-DD` so Notion never mixes up day and month
+- Adds **Year** and **Month** columns (for example `2026` and `2026 · 12 December`) from the finish date so books can link to the timeline
 
 ## Requirements
 

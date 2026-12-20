@@ -1,14 +1,14 @@
 import pandas as pd
 import re
 
-from helpers import clean_isbn, parse_date
+from helpers import clean_isbn, parse_date, year_of, month_page
 
 
 def _shelf_to_status(shelf):
     mapping = {
         "read": "Finished",
         "currently-reading": "In progress",
-        "to-read": "Up Next",
+        "to-read": "TBR",
     }
     return mapping.get(str(shelf).strip().lower(), "TBR")
 
@@ -56,13 +56,15 @@ def _map_binding(value):
     if pd.isna(value):
         return ""
     v = str(value).strip().lower()
-    if v == "audiobook":
+    if v in ("unknown binding", ""):
+        return ""
+    if v in ("audiobook", "audible audio", "audio cd", "mp3 cd"):
         return "Audio"
-    if v in ("hardcover", "hardback"):
-        return "Hardback"
-    if v == "paperback":
+    if v in ("hardcover", "hardback", "leather bound", "library binding"):
+        return "Hardcover"
+    if "paperback" in v:
         return "Paperback"
-    if v in ("ebook", "kindle edition"):
+    if v in ("ebook", "kindle edition", "nook"):
         return "E-Book"
     return str(value).strip()
 
@@ -76,7 +78,7 @@ def convert(input_path):
     out["Sub-Title"] = titles.apply(lambda x: x[1])
 
     series = df["Title"].apply(_parse_series)
-    out["Series Title Manual"] = series.apply(lambda x: x[0])
+    out["Series Title (Manual)"] = series.apply(lambda x: x[0])
     out["Series Position"] = series.apply(lambda x: x[1])
 
     out["Author (Manual)"] = df["Author"].apply(
@@ -131,13 +133,15 @@ def convert(input_path):
             year = row["Year Published"]
         if pd.isna(year) or str(year).strip() == "":
             return ""
-        return f"01/01/{int(year)}"
+        return f"{int(year)}-01-01"
 
     out["Publishing Date"] = df.apply(get_pub_date, axis=1)
 
     out["Date Finished"] = df["Date Read"].apply(parse_date)
     out["Starting Date"] = ""
     out["Date Added to Library"] = df["Date Added"].apply(parse_date)
+    out["Year"] = out["Date Finished"].apply(year_of)
+    out["Month"] = out["Date Finished"].apply(month_page)
 
     out["Status"] = df["Exclusive Shelf"].apply(_shelf_to_status)
 

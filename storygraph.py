@@ -1,15 +1,15 @@
 import pandas as pd
 import re
 
-from helpers import clean_isbn, parse_date
+from helpers import clean_isbn, parse_date, smart_title, title_list, year_of, month_page
 
 
 _STATUS_MAP = {
     "read": "Finished",
     "currently-reading": "In progress",
-    "paused": "In progress",
+    "paused": "Paused",
     "to-read": "TBR",
-    "did-not-finish": "Abandoned",
+    "did-not-finish": "DNF",
 }
 
 _FORMAT_MAP = {
@@ -17,8 +17,8 @@ _FORMAT_MAP = {
     "audiobook": "Audio",
     "digital": "E-Book",
     "ebook": "E-Book",
-    "hardcover": "Hardback",
-    "hardback": "Hardback",
+    "hardcover": "Hardcover",
+    "hardback": "Hardcover",
     "paperback": "Paperback",
     "physical": "Paperback",
 }
@@ -84,6 +84,19 @@ def _parse_contributors(value):
     return ", ".join(narrators), ", ".join(others)
 
 
+def _parse_content_warnings(value):
+    if pd.isna(value) or str(value).strip() == "":
+        return ""
+    names = []
+    for group in re.split(r"[;\n]", str(value)):
+        group = re.sub(r"^\s*(graphic|moderate|minor)\s*:", "", group.strip(), flags=re.IGNORECASE)
+        for item in group.split(","):
+            item = re.sub(r"\s*\([^)]*\)\s*$", "", item).strip()
+            if item:
+                names.append(smart_title(item))
+    return ", ".join(dict.fromkeys(names))
+
+
 def convert(input_path):
     df = pd.read_csv(input_path)
     out = pd.DataFrame()
@@ -92,7 +105,7 @@ def convert(input_path):
     out["Title"] = titles.apply(lambda x: x[0])
     out["Sub-Title"] = titles.apply(lambda x: x[1])
 
-    out["Series Title Manual"] = ""
+    out["Series Title (Manual)"] = ""
     out["Series Position"] = ""
 
     out["Author (Manual)"] = df["Authors"].fillna("")
@@ -133,17 +146,19 @@ def convert(input_path):
     out["Date Added to Library"] = df["Date Added"].apply(
         lambda x: parse_date(str(x).replace("/", "-")) if not pd.isna(x) else ""
     )
+    out["Year"] = out["Date Finished"].apply(year_of)
+    out["Month"] = out["Date Finished"].apply(month_page)
 
     out["Status"] = df["Read Status"].apply(
-        lambda x: _STATUS_MAP.get(str(x).strip().lower(), str(x).strip()) if not pd.isna(x) else ""
+        lambda x: _STATUS_MAP.get(str(x).strip().lower(), str(x).strip()) if not pd.isna(x) and str(x).strip() else "TBR"
     )
 
     out["Tags (Manual)"] = df["Tags"].fillna("")
     out["Type"] = ""
 
-    out["Mood"] = df["Moods"].fillna("")
-    out["Pace"] = df["Pace"].fillna("")
-    out["Content Warnings"] = df["Content Warnings"].fillna("")
+    out["Moods"] = df["Moods"].apply(title_list)
+    out["Pace"] = df["Pace"].apply(title_list)
+    out["Content Warnings"] = df["Content Warnings"].apply(_parse_content_warnings)
 
     out["One Sentence Review"] = df["Review"].fillna("")
 
